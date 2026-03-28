@@ -4,24 +4,29 @@
 import { StyleSheet, Text, View, Image, Dimensions } from 'react-native'
 import React from 'react'
 import Logo from '../assets/UNESCO.png'
+import { Link } from 'expo-router'
 
 const screenWidth = Dimensions.get('window').width;
 //const imageWidth = screenWidth * 1;
 //const imageHeight = imageWidth * 1;
 
-const Home = () => {
+const Home = () => { 
+    //By stacking square brackets and curly braces together, we can use style markers alongside
+    //individualized modifiers.  If we do this, the modifiers apply in order so if we had two separate color properties
+    //then the one used outside of the style marker would apply second, thus making it appear.
   return (
     <View style = {styles.container}>
     <Image source = {Logo} style = {styles.img} />
 
-      <Text style = {styles.title}>Welcome to UNESCO Map</Text>
+      <Text style = {[styles.title, { color: '#a2bedc' }]}>Welcome to UNES(GO)</Text>
 
       <Text style = {{marinTop: 10, marginBottom: 30}}>Press button below to begin </Text>
 
-      <View style = {styles.card}>
-        <Text>Press to begin</Text>
+      <View style = {{alignItems: 'center'}}>
+        <Link href = "/about" style = {styles.card}>Press to begin</Link>
+        <Text> </Text>
+        <Link href = "/contact" style = {styles.card}>To Contact, press here</Link>
       </View>
-
     </View>
   )
 }
@@ -37,13 +42,18 @@ const styles = StyleSheet.create({
     },
     title: {
         fontWeight: 'bold',
-        fontSize: 18
+        fontSize: 18,
+    },
+    link: {
+        marginVertical: 15,
+        borderBottomWidth: 1
     },
     card: {
-        background: '#eee',
+        backgroundColor: '#0069b4',
         padding: 20,
-        borderRadius: 5,
-        boxShadow: '4px 4px rgba(0,0,0,0.1)'
+        borderRadius: 25,
+        boxShadow: '4px 4px rgba(14, 69, 172, 0.51)',
+        alignItems: 'center'
     },
     img:{
         marginVertical: 20,
