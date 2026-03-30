@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View, Image } from 'react-native'
 import React from 'react'
 import { Link } from 'expo-router'
-import Logo from '../assets/hoknomkja8wa1.png'
+import Logo from '../assets/Diver.png'
 
 const About = () => {
   return (
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     },
     img:{
         marginVertical: 20,
-        width: 600,
-        height: 600
+        width: 300,
+        height: 300
     }
 })

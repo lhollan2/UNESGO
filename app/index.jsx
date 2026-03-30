@@ -26,6 +26,8 @@ const Home = () => {
         <Link href = "/about" style = {styles.card}>Press to begin</Link>
         <Text> </Text>
         <Link href = "/contact" style = {styles.card}>To Contact, press here</Link>
+        <Text> </Text>
+        <Link href = "/location" style = {styles.card}>Location</Link>
       </View>
     </View>
   )
