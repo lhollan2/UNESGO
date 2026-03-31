@@ -7,6 +7,9 @@ export default function App() {
     const [address, setAddress] = useState(null);
     const [errorMsg, setErrorMsg] = useState(null);
     const [subscription, setSubscription] = useState(null);
+    const [targetLat, setTargetLat] = useState(null);
+    const [targetLon, setTargetLon] = useState(null);
+    const [distance, setDistance] = useState(null);
 
     const getLocation = async () => {
         // Request User's Permission
@@ -21,7 +24,7 @@ export default function App() {
         const sub = await Location.watchPositionAsync(
         {
             accuracy: Location.Accuracy.High, 
-            timeInterval: 1000, 
+            timeInterval: 5000, 
             distanceInterval: 5
         }, 
         async (newLocation) => {
@@ -46,13 +49,41 @@ export default function App() {
             setSubscription(null);
             setAddress(null);
             setLocation(null);
+            setTargetLat(null);
+            setTargetLon(null);
         }
     };
 
+    const TowerTest = () => {
+        setTargetLat(48.8584);
+        setTargetLon(2.2945);
+    }
+
+    const haversineDistance = (lat1, lon1, lat2, lon2) => {
+        const toRad = (value) => (value * Math.PI) / 180;
+
+        const R = 6371;
+
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) *
+                Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) *
+                Math.sin(dLon / 2);
+
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+        return R * c;
+    }
+
     return (
         <View style = {styles.container}>
+            <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title="Get Location" onPress={getLocation} />
-
+            </View>
             {location && (
                 <Text>
                     Lat: {location.coords.latitude}, Lon: {location.coords.longitude}
@@ -62,8 +93,29 @@ export default function App() {
             {address && <Text>Location: {address}</Text>}
 
             {errorMsg && <Text> {errorMsg}</Text>}
+            <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title = "Stop Tracking" color = "#eee" onPress={stopTracking}/>
+            </View>
 
-            <Button title = "Stop Tracking" onPress={stopTracking}/>
+            <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title = "Eiffel Tower Coordinates" onPress= {TowerTest}/>
+            </View>
+
+            {(targetLat !== null) && (location) && (
+                <Text style = {{alignItems: 'center'}}>
+                    Target Latitude: {targetLat}, Target Longitude: {targetLon}
+                </Text>
+            )}
+
+            <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title = "Eiffel Tower Distance"/>
+            </View>
+
+            {(targetLat !== null) && (location) && (
+                <Text style = {{alignItems: 'center'}}>
+                    Total Distance (in km): {haversineDistance(location.coords.latitude, location.coords.longitude, targetLat, targetLon)}
+                </Text>
+            )}
         </View>
     );
 }

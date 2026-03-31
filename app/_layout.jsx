@@ -27,6 +27,7 @@ const RootLayout = () => {
             <Stack.Screen name="index" options = {{ title: 'Home', headerShown: false}} />
             <Stack.Screen name="about" options = {{ title: 'About'}} />
             <Stack.Screen name="contact" options = {{ title: 'contact'}} />
+            <Stack.Screen name="location" options = {{ title: 'Location'}} />
         </Stack>
   )
 }
