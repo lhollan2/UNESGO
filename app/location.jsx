@@ -9,7 +9,6 @@ export default function App() {
     const [subscription, setSubscription] = useState(null);
     const [targetLat, setTargetLat] = useState(null);
     const [targetLon, setTargetLon] = useState(null);
-    const [distance, setDistance] = useState(null);
 
     const getLocation = async () => {
         // Request User's Permission
@@ -64,15 +63,15 @@ export default function App() {
 
         const R = 6371;
 
-        const dLat = toRad(lat2 - lat1);
-        const dLon = toRad(lon2 - lon1);
+        const dLat = toRad(lat2 - lat1) / 2;
+        const dLon = toRad(lon2 - lon1) / 2;
 
         const a =
-            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.sin(dLat) * Math.sin(dLat) +
             Math.cos(toRad(lat1)) *
                 Math.cos(toRad(lat2)) *
-                Math.sin(dLon / 2) *
-                Math.sin(dLon / 2);
+                Math.sin(dLon) *
+                Math.sin(dLon);
 
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
