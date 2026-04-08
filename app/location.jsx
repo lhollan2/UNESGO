@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { StyleSheet, Text, View, Button } from "react-native";
 import * as Location from "expo-location";
 
@@ -9,6 +9,13 @@ export default function App() {
     const [subscription, setSubscription] = useState(null);
     const [targetLat, setTargetLat] = useState(null);
     const [targetLon, setTargetLon] = useState(null);
+    const [latestLat, setLatestLat] = useState(null);
+    const [latestLon, setLatestLon] = useState(null);
+    const [lastDistance, setLastDistance] = useState(null);
+    const distanceMode = useRef(0);
+    const testingCounter = useRef(0);
+
+    const toRad = (value) => (value * Math.PI) / 180;
 
     const getLocation = async () => {
         // Request User's Permission
@@ -30,7 +37,6 @@ export default function App() {
             /*
                 I could put a check here to update the location but I think it might be unnecessary because the tracking is still going to happen
                 whether I update the variable or not so running an if(delta_coordinates) check would just be an additional calculation.
-
 
             */
             setLocation(newLocation);
@@ -55,6 +61,10 @@ export default function App() {
             setLocation(null);
             setTargetLat(null);
             setTargetLon(null);
+            setLastDistance(null);
+            LatestLat = 0;
+            LatestLon = 0;
+            distanceMode.current = 0;
         }
     };
 
@@ -64,7 +74,7 @@ export default function App() {
     }
 
     const haversineDistance = (lat1, lon1, lat2, lon2) => {
-        const toRad = (value) => (value * Math.PI) / 180;
+        let distance;
 
         const dLat = toRad(lat2 - lat1) / 2;
         const dLon = toRad(lon2 - lon1) / 2;
@@ -78,7 +88,57 @@ export default function App() {
 
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-        return 6371 * c;
+        distance = 6371 * c;
+
+        return distance;
+    }
+
+    /*
+        This function takes advantage of the equirectangular approximation function to calculate distance.  It becomes
+        unreliable over long distance but it is a bit more mathematically efficient than a haversine calculation.
+    */
+    const shortRange = (lat1, lon1, lat2, lon2) => {
+
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const radLat1 = toRad(lat1);
+        const radLat2 = toRad(lat2);
+
+        let distance = 6371 * Math.sqrt(Math.pow(dLon * Math.cos((radLat1 + radLat2)/2, 2)) + Math.pow(dLat, 2));
+
+        return distance;
+    }
+
+    const calculateDistance = (lat1, lon1, lat2, lon2) => {
+        let returnDistance;
+
+        if(lastDistance !== null){
+            if(Math.abs(latestLat - lat1) < 0.000001 && Math.abs(latestLon - lon1) < 0.000001) {
+                testingCounter.current++;
+                return lastDistance;
+            }
+            else {
+                if(lastDistance >= 50) distanceMode.current = 0; else distanceMode.current = 1;
+
+                if(distanceMode.current === 1){
+                     returnDistance = shortRange(lat1, lon1, lat2, lon2);
+                }
+                else if(distanceMode.current === 0){
+                    returnDistance = haversineDistance(lat1, lon1, lat2, lon2);
+                }
+                setLatestLat(lat1);
+                setLatestLon(lon1);
+                setLastDistance(returnDistance);
+                return returnDistance;
+            }
+        }
+        else{
+            returnDistance = haversineDistance(lat1, lon1, lat2, lon2);
+            setLatestLat(lat1);
+            setLatestLon(lon1);
+            setLastDistance(returnDistance);
+            return returnDistance;
+        }
     }
 
     return (
@@ -115,9 +175,10 @@ export default function App() {
 
             {(targetLat !== null) && (location) && (
                 <Text style = {{alignItems: 'center'}}>
-                    Total Distance (in km): {haversineDistance(location.coords.latitude, location.coords.longitude, targetLat, targetLon)}
+                    Total Distance (in km): {calculateDistance(location.coords.latitude, location.coords.longitude, targetLat, targetLon)}
                 </Text>
             )}
+
         </View>
     );
 }
