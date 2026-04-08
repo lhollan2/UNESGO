@@ -27,7 +27,12 @@ export default function App() {
             distanceInterval: 5
         }, 
         async (newLocation) => {
+            /*
+                I could put a check here to update the location but I think it might be unnecessary because the tracking is still going to happen
+                whether I update the variable or not so running an if(delta_coordinates) check would just be an additional calculation.
 
+
+            */
             setLocation(newLocation);
             // Convert to human-readable address
             let addr = await Location.reverseGeocodeAsync(newLocation.coords);
@@ -61,8 +66,6 @@ export default function App() {
     const haversineDistance = (lat1, lon1, lat2, lon2) => {
         const toRad = (value) => (value * Math.PI) / 180;
 
-        const R = 6371;
-
         const dLat = toRad(lat2 - lat1) / 2;
         const dLon = toRad(lon2 - lon1) / 2;
 
@@ -75,7 +78,7 @@ export default function App() {
 
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-        return R * c;
+        return 6371 * c;
     }
 
     return (
