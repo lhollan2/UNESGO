@@ -62,8 +62,8 @@ export default function App() {
             setTargetLat(null);
             setTargetLon(null);
             setLastDistance(null);
-            LatestLat = 0;
-            LatestLon = 0;
+            setLatestLat(0);
+            setLatestLon(0);
             distanceMode.current = 0;
         }
     };
@@ -108,6 +108,10 @@ export default function App() {
 
         return distance;
     }
+
+    /*
+
+    */
 
     const calculateDistance = (lat1, lon1, lat2, lon2) => {
         let returnDistance;
