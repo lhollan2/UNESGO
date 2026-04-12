@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { StyleSheet, Text, View, Button } from "react-native";
+import { StyleSheet, Text, View, Button, FlatList, TouchableOpacity } from "react-native";
 import * as Location from "expo-location";
 
 export default function App() {
@@ -15,6 +15,7 @@ export default function App() {
     const distanceMode = useRef(0);
     const testingCounter = useRef(0);
     const [site, setSite] = useState(null);
+    const [siteList, setList] = useState([]);
     
     const URL = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory&limit=20&offset=0";
 
@@ -23,6 +24,7 @@ export default function App() {
             try {
                 const response = await fetch(URL);
                 const data = await response.json();
+                setList(data.results);
 
                 setSite(data.results[0]);
             } catch (error){
@@ -182,6 +184,27 @@ export default function App() {
             <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title = "Stop Tracking" color = "#eee" onPress={stopTracking}/>
             </View>
+            <View>
+            {siteList.length > 0 && (
+            <FlatList
+            data={siteList}
+            keyExtractor={(item, index) => index.toString()}
+            style={{ maxHeight: 200, width: "90%" }}
+            renderItem={({ item }) => (
+                <TouchableOpacity
+                onPress={() => {setSite(item); setTarget}}
+                style={{
+                padding: 10,
+                borderBottomWidth: 1,
+                backgroundColor: site === item ? "#ccc" : "#fff"
+            }}
+            >
+                <Text>{item.name_en}</Text>
+                </TouchableOpacity>
+            )}
+            />
+        )}
+        </View>
 
             <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title = "Get Coordinates" onPress= {setTarget}/>
