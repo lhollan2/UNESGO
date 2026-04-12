@@ -14,6 +14,24 @@ export default function App() {
     const [lastDistance, setLastDistance] = useState(null);
     const distanceMode = useRef(0);
     const testingCounter = useRef(0);
+    const [site, setSite] = useState(null);
+    
+    const URL = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory&limit=20&offset=0";
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await fetch(URL);
+                const data = await response.json();
+
+                setSite(data.results[0]);
+            } catch (error){
+                console.error(error);
+            }
+        };
+
+        fetchData();
+    }, []);
 
     const toRad = (value) => (value * Math.PI) / 180;
 
@@ -68,10 +86,12 @@ export default function App() {
         }
     };
 
-    const TowerTest = () => {
-        setTargetLat(48.8584);
-        setTargetLon(2.2945);
+    const setTarget = () => {
+    if (site && site.coordinates) {
+        setTargetLat(site.coordinates.lat); // latitude is 2nd element
+        setTargetLon(site.coordinates.lon); // longitude is 1st element
     }
+};
 
     const haversineDistance = (lat1, lon1, lat2, lon2) => {
         let distance;
@@ -164,7 +184,7 @@ export default function App() {
             </View>
 
             <View style = {[styles.card, {marginVertical: 5}]}>
-            <Button title = "Eiffel Tower Coordinates" onPress= {TowerTest}/>
+            <Button title = "Get Coordinates" onPress= {setTarget}/>
             </View>
 
             {(targetLat !== null) && (location) && (
@@ -173,8 +193,14 @@ export default function App() {
                 </Text>
             )}
 
+            {(targetLat !== null) && (location) && (
+                <Text style = {{alignItems: 'center'}}>
+                    Current Target: {site.name_en};
+                </Text>
+            )}
+
             <View style = {[styles.card, {marginVertical: 5}]}>
-            <Button title = "Eiffel Tower Distance"/>
+            <Button title = "Target Distance"/>
             </View>
 
             {(targetLat !== null) && (location) && (
