@@ -184,27 +184,28 @@ export default function App() {
             <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title = "Stop Tracking" color = "#eee" onPress={stopTracking}/>
             </View>
+
             <View>
             {siteList.length > 0 && (
             <FlatList
             data={siteList}
             keyExtractor={(item, index) => index.toString()}
-            style={{ maxHeight: 200, width: "90%" }}
-            renderItem={({ item }) => (
-                <TouchableOpacity
+                style={{ maxHeight: 200, width: "90%" }}
+                renderItem={({ item }) => (
+            <TouchableOpacity
                 onPress={() => {setSite(item); setTarget}}
                 style={{
                 padding: 10,
                 borderBottomWidth: 1,
                 backgroundColor: site === item ? "#ccc" : "#fff"
-            }}
+                }}
             >
-                <Text>{item.name_en}</Text>
-                </TouchableOpacity>
+            <Text>{item.name_en}</Text>
+            </TouchableOpacity>
             )}
             />
-        )}
-        </View>
+                 )}
+            </View>
 
             <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title = "Get Coordinates" onPress= {setTarget}/>
