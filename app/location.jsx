@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { StyleSheet, Text, View, Button } from "react-native";
+import React, { useState, useEffect, useRef } from "react";
+import { StyleSheet, Text, View, Button, FlatList, TouchableOpacity } from "react-native";
 import * as Location from "expo-location";
 
 export default function App() {
@@ -12,7 +12,30 @@ export default function App() {
     const [latestLat, setLatestLat] = useState(null);
     const [latestLon, setLatestLon] = useState(null);
     const [lastDistance, setLastDistance] = useState(null);
+    const distanceMode = useRef(0);
+    const testingCounter = useRef(0);
+    const [site, setSite] = useState(null);
+    const [siteList, setList] = useState([]);
     
+    const URL = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory&limit=20&offset=0";
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await fetch(URL);
+                const data = await response.json();
+                setList(data.results);
+
+                setSite(data.results[0]);
+            } catch (error){
+                console.error(error);
+            }
+        };
+
+        fetchData();
+    }, []);
+
+    const toRad = (value) => (value * Math.PI) / 180;
 
     const getLocation = async () => {
         // Request User's Permission
@@ -34,7 +57,6 @@ export default function App() {
             /*
                 I could put a check here to update the location but I think it might be unnecessary because the tracking is still going to happen
                 whether I update the variable or not so running an if(delta_coordinates) check would just be an additional calculation.
-
 
             */
             setLocation(newLocation);
@@ -59,16 +81,22 @@ export default function App() {
             setLocation(null);
             setTargetLat(null);
             setTargetLon(null);
+            setLastDistance(null);
+            setLatestLat(0);
+            setLatestLon(0);
+            distanceMode.current = 0;
         }
     };
 
-    const TowerTest = () => {
-        setTargetLat(48.8584);
-        setTargetLon(2.2945);
+    const setTarget = () => {
+    if (site && site.coordinates) {
+        setTargetLat(site.coordinates.lat); // latitude is 2nd element
+        setTargetLon(site.coordinates.lon); // longitude is 1st element
     }
+};
 
-    const calculateDistance = (lat1, lon1, lat2, lon2) => {
-        const toRad = (value) => (value * Math.PI) / 180;
+    const haversineDistance = (lat1, lon1, lat2, lon2) => {
+        let distance;
 
         const dLat = toRad(lat2 - lat1) / 2;
         const dLon = toRad(lon2 - lon1) / 2;
@@ -82,9 +110,61 @@ export default function App() {
 
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
+        distance = 6371 * c;
 
-        setLastDistance(6371 * c);
-        return 6371 * c;
+        return distance;
+    }
+
+    /*
+        This function takes advantage of the equirectangular approximation function to calculate distance.  It becomes
+        unreliable over long distance but it is a bit more mathematically efficient than a haversine calculation.
+    */
+    const shortRange = (lat1, lon1, lat2, lon2) => {
+
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const radLat1 = toRad(lat1);
+        const radLat2 = toRad(lat2);
+
+        let distance = 6371 * Math.sqrt(Math.pow(dLon * Math.cos((radLat1 + radLat2)/2, 2)) + Math.pow(dLat, 2));
+
+        return distance;
+    }
+
+    /*
+
+    */
+
+    const calculateDistance = (lat1, lon1, lat2, lon2) => {
+        let returnDistance;
+
+        if(lastDistance !== null){
+            if(Math.abs(latestLat - lat1) < 0.000001 && Math.abs(latestLon - lon1) < 0.000001) {
+                testingCounter.current++;
+                return lastDistance;
+            }
+            else {
+                if(lastDistance >= 50) distanceMode.current = 0; else distanceMode.current = 1;
+
+                if(distanceMode.current === 1){
+                     returnDistance = shortRange(lat1, lon1, lat2, lon2);
+                }
+                else if(distanceMode.current === 0){
+                    returnDistance = haversineDistance(lat1, lon1, lat2, lon2);
+                }
+                setLatestLat(lat1);
+                setLatestLon(lon1);
+                setLastDistance(returnDistance);
+                return returnDistance;
+            }
+        }
+        else{
+            returnDistance = haversineDistance(lat1, lon1, lat2, lon2);
+            setLatestLat(lat1);
+            setLatestLon(lon1);
+            setLastDistance(returnDistance);
+            return returnDistance;
+        }
     }
 
     return (
@@ -105,8 +185,30 @@ export default function App() {
             <Button title = "Stop Tracking" color = "#eee" onPress={stopTracking}/>
             </View>
 
+            <View>
+            {siteList.length > 0 && (
+            <FlatList
+            data={siteList}
+            keyExtractor={(item, index) => index.toString()}
+                style={{ maxHeight: 200, width: "90%" }}
+                renderItem={({ item }) => (
+            <TouchableOpacity
+                onPress={() => {setSite(item); setTarget}}
+                style={{
+                padding: 10,
+                borderBottomWidth: 1,
+                backgroundColor: site === item ? "#ccc" : "#fff"
+                }}
+            >
+            <Text>{item.name_en}</Text>
+            </TouchableOpacity>
+            )}
+            />
+                 )}
+            </View>
+
             <View style = {[styles.card, {marginVertical: 5}]}>
-            <Button title = "Eiffel Tower Coordinates" onPress= {TowerTest}/>
+            <Button title = "Get Coordinates" onPress= {setTarget}/>
             </View>
 
             {(targetLat !== null) && (location) && (
@@ -115,8 +217,14 @@ export default function App() {
                 </Text>
             )}
 
+            {(targetLat !== null) && (location) && (
+                <Text style = {{alignItems: 'center'}}>
+                    Current Target: {site.name_en};
+                </Text>
+            )}
+
             <View style = {[styles.card, {marginVertical: 5}]}>
-            <Button title = "Eiffel Tower Distance"/>
+            <Button title = "Target Distance"/>
             </View>
 
             {(targetLat !== null) && (location) && (
@@ -124,6 +232,7 @@ export default function App() {
                     Total Distance (in km): {calculateDistance(location.coords.latitude, location.coords.longitude, targetLat, targetLon)}
                 </Text>
             )}
+
         </View>
     );
 }
