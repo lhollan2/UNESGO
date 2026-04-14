@@ -9,6 +9,10 @@ export default function App() {
     const [subscription, setSubscription] = useState(null);
     const [targetLat, setTargetLat] = useState(null);
     const [targetLon, setTargetLon] = useState(null);
+    const [latestLat, setLatestLat] = useState(null);
+    const [latestLon, setLatestLon] = useState(null);
+    const [lastDistance, setLastDistance] = useState(null);
+    
 
     const getLocation = async () => {
         // Request User's Permission
@@ -63,7 +67,7 @@ export default function App() {
         setTargetLon(2.2945);
     }
 
-    const haversineDistance = (lat1, lon1, lat2, lon2) => {
+    const calculateDistance = (lat1, lon1, lat2, lon2) => {
         const toRad = (value) => (value * Math.PI) / 180;
 
         const dLat = toRad(lat2 - lat1) / 2;
@@ -78,6 +82,8 @@ export default function App() {
 
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
+
+        setLastDistance(6371 * c);
         return 6371 * c;
     }
 
@@ -115,7 +121,7 @@ export default function App() {
 
             {(targetLat !== null) && (location) && (
                 <Text style = {{alignItems: 'center'}}>
-                    Total Distance (in km): {haversineDistance(location.coords.latitude, location.coords.longitude, targetLat, targetLon)}
+                    Total Distance (in km): {calculateDistance(location.coords.latitude, location.coords.longitude, targetLat, targetLon)}
                 </Text>
             )}
         </View>
