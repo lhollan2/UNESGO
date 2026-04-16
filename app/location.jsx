@@ -13,7 +13,6 @@ export default function App() {
     const [latestLon, setLatestLon] = useState(null);
     const [lastDistance, setLastDistance] = useState(null);
     const distanceMode = useRef(0);
-    const testingCounter = useRef(0);
     const [site, setSite] = useState(null);
     const [siteList, setList] = useState([]);
     
@@ -140,7 +139,6 @@ export default function App() {
 
         if(lastDistance !== null){
             if(Math.abs(latestLat - lat1) < 0.000001 && Math.abs(latestLon - lon1) < 0.000001) {
-                testingCounter.current++;
                 return lastDistance;
             }
             else {
