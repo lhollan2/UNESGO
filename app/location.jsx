@@ -49,7 +49,7 @@ export default function App() {
         const sub = await Location.watchPositionAsync(
         {
             accuracy: Location.Accuracy.High, 
-            timeInterval: 5000, 
+            timeInterval: 1000, 
             distanceInterval: 5
         }, 
         async (newLocation) => {
