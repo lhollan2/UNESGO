@@ -17,7 +17,7 @@ export default function App() {
     const [site, setSite] = useState(null);
     const [siteList, setList] = useState([]);
     
-    const URL = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory&limit=20&offset=0";
+    const URL = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory%2cid_no&limit=20&offset=0";
 
     useEffect(() => {
         const fetchData = async () => {
@@ -189,7 +189,7 @@ export default function App() {
             {siteList.length > 0 && (
             <FlatList
             data={siteList}
-            keyExtractor={(item, index) => index.toString()}
+            keyExtractor={(item) => item.id_no.toString()}
                 style={{ maxHeight: 200, width: "90%" }}
                 renderItem={({ item }) => (
             <TouchableOpacity
