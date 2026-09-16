@@ -35,7 +35,7 @@ export default function App() {
                 const data = await response.json();
                 setList(data.results);
 
-                setSite(data.results[0]);
+                //setSite(data.results);
             } catch (error){
                 console.error(error);
             }
@@ -77,22 +77,50 @@ export default function App() {
         // Start watching position
         const sub = await Location.watchPositionAsync(
         {
-            accuracy: Location.Accuracy.High, 
-            timeInterval: 1000, 
-            distanceInterval: 5
+            accuracy: Location.Accuracy.Balanced, 
+            distanceInterval: 10
         }, 
         async (newLocation) => {
+
+            const speed = newLocation.coords.speed ?? 0;
+            const now = Date.now();
             /*
                 I could put a check here to update the location but I think it might be unnecessary because the tracking is still going to happen
                 whether I update the variable or not so running an if(delta_coordinates) check would just be an additional calculation.
 
             */
+            let desiredInterval;
+
+            if (speed < 0.5) {
+                // Standing still
+                desiredInterval = 30000;
+            }
+            else if (speed < 5) {
+                desiredInterval = 2000;
+            }
+            else if (speed < 25) {
+                desiredInterval = 7500;
+            }
+            else {
+                desiredInterval = 5000;
+            }
+            if (now - lastProcessedTime.current < desiredInterval) {
+                return;
+            }
             setLocation(newLocation);
-            // Convert to human-readable address
-            let addr = await Location.reverseGeocodeAsync(newLocation.coords);
-            if (addr.length > 0) {
-                const a = addr[0];
-                setAddress(`${a.city}, ${a.region}, ${a.country}`);
+
+            if (now - lastGeocodeTime.current > 15000){
+                lastGeocodeTime.current = now;
+                try {
+                     let addr = await Location.reverseGeocodeAsync(newLocation.coords);
+                    if (addr.length > 0) {
+                        const a = addr[0];
+                        setAddress(`${a.city}, ${a.region}, ${a.country}`);
+                    }
+                }
+                catch(err){
+                    console.log("Geocode Error: ", err);
+                }
             }
         }
     );
