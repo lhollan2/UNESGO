@@ -16,12 +16,22 @@ export default function App() {
     const [site, setSite] = useState(null);
     const [siteList, setList] = useState([]);
     
-    const URL = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory%2cid_no&limit=20&offset=0";
+    const url_template = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select={language}%2Ccoordinates%2Ccategory%2cid_no&where=within_distance%28coordinates%2Cgeom%27POINT%28{longitude}+{latitude}%29%27%2C{distance}+km%29"
+
+    var language = "name_en"
+    var distance = 100
+    //var complete_URL = new String("https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory%2cid_no&limit=20&offset=0");
 
     useEffect(() => {
         const fetchData = async () => {
+           let complete_URL = url_template
+                .replace("{language}", "name_en")
+                .replace("{longitude}", "-82.5515")
+                .replace("{latitude}", "35.5951")
+                .replace("{distance}", "100");
+                console.log(complete_URL)
             try {
-                const response = await fetch(URL);
+                const response = await fetch(complete_URL);
                 const data = await response.json();
                 setList(data.results);
 
