@@ -1,24 +1,37 @@
 import { StyleSheet, Text, View, Image } from 'react-native'
-import React from 'react'
 import { Link } from 'expo-router'
 import Logo from '../assets/Diver.png'
+import React, { useState } from "react";
+import { Host, Picker } from "@expo/ui";
 
-const About = () => {
-  return (
-    <View style = {styles.container}>
+export default function PickerTest() {
+    const [language, setLanguage] = useState("name_en");
 
-        <Image source = {Logo} style = {styles.img} />
-        <View style = {{alignItems: 'center'}}>
-            <Text style = {{color: '#333', fontSize: 30}}>Spooky</Text>
+    return (
+        <View style={{ flex: 1 }}>
+            <Host matchContents>
+                <Picker
+                    appearance="menu"
+                    selectedValue={language}
+                    onValueChange={setLanguage}
+                >
+                    <Picker.Item
+                        label="English"
+                        value="name_en"
+                    />
+                    <Picker.Item
+                        label="Français"
+                        value="name_fr"
+                    />
+                    <Picker.Item
+                        label="Español"
+                        value="name_es"
+                    />
+                </Picker>
+            </Host>
         </View>
-    </View>
-  )
+    );
 }
-
-//Code Cold Storage:
-// <Link href = "/" style = {styles.link}>Return Home</Link>
-
-export default About
 
 const styles = StyleSheet.create({
     container: { //So this style sub-property dictates how content will be arranged in this conainter object.  We apply this to the <view> object(?)

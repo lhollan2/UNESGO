@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { StyleSheet, Text, View, Button, FlatList, TouchableOpacity } from "react-native";
+import { StyleSheet, Text, View, Button, FlatList, TouchableOpacity, TextInput, Keyboard, TouchableWithoutFeedback } from "react-native";
 import * as Location from "expo-location";
+import {Host, Picker} from "@expo/ui";
 
 export default function App() {
     const [location, setLocation] = useState(null);
@@ -15,6 +16,12 @@ export default function App() {
     const distanceMode = useRef(0);
     const [site, setSite] = useState(null);
     const [siteList, setList] = useState([]);
+    const [scanRad, setScanRad] = useState([]);
+    const [keyboardVisible, setKeyboardVisible] = useState(false);
+    const previousScanRad = useRef("");
+    const hasFetchedLocation = useRef(false);
+    const [customLat, setCustomLat] = useState("");
+    const [customLon, setCustomLon] = useState("");
     
     const url_template = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select={language}%2Ccoordinates%2Ccategory%2cid_no&where=within_distance%28coordinates%2Cgeom%27POINT%28{longitude}+{latitude}%29%27%2C{distance}+km%29"
 
@@ -22,49 +29,56 @@ export default function App() {
     var distance = 100
     //var complete_URL = new String("https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory%2cid_no&limit=20&offset=0");
 
-    useEffect(() => {
-        const fetchData = async () => {
-           let complete_URL = url_template
-                .replace("{language}", "name_en")
-                .replace("{longitude}", "2.3424")
-                .replace("{latitude}", "48.8318")
-                .replace("{distance}", "100");
-                console.log(complete_URL)
-            try {
-                const response = await fetch(complete_URL);
-                const data = await response.json();
-                setList(data.results);
 
-                setSite(data.results[0]);
-            } catch (error){
-                console.error(error);
-            }
-        };
 
-        fetchData();
-    }, []);
 
-    const fetchData = async (lang, long, lat, radius) => {
+    const fetchData = async (lang, long, lat) => {
+        if (scanRad == "" || !Number.isFinite(Number(scanRad)) || Number(scanRad) <= 0) {
+            return;
+        }
            let complete_URL = url_template
                 .replace("{language}", lang)
                 .replace("{longitude}", String(long))
                 .replace("{latitude}", String(lat))
-                .replace("{distance}", String(radius));
-                console.log(complete_URL)
+                .replace("{distance}", String(scanRad));
+                //console.log(complete_URL)
             try {
                 const response = await fetch(complete_URL);
                 const data = await response.json();
                 setList(data.results);
 
-                setSite(data.results[0]);
+                //setSite(data.results[0]);
             } catch (error){
                 console.error(error);
             }
         };
 
+    useEffect(() => {
+    if (location) {
+        fetchData(language, location.coords.longitude, location.coords.latitude, 100);
+    }
+    }   ,[language]);
+
+    useEffect(() => {
+        const showListener = Keyboard.addListener("keyboardDidShow", () => {
+            setKeyboardVisible(true);
+        });
+        
+        const hideListener = Keyboard.addListener("keyboardDidHide", () => {
+            setKeyboardVisible(false);
+        });
+
+        return () => {
+            showListener.remove();
+            hideListener.remove();
+        };
+    
+    }, []);
+
     const toRad = (value) => (value * Math.PI) / 180;
 
     const getLocation = async () => {
+        hasFetchedLocation.current = false;
         // Request User's Permission
 
         let { status } = await Location.requestForegroundPermissionsAsync();
@@ -87,6 +101,10 @@ export default function App() {
 
             */
             setLocation(newLocation);
+            if(!hasFetchedLocation.current) {
+                hasFetchedLocation.current = true;
+                await fetchData(language, newLocation.coords.longitude, newLocation.coords.latitude);
+            }
             // Convert to human-readable address
             let addr = await Location.reverseGeocodeAsync(newLocation.coords);
             if (addr.length > 0) {
@@ -104,6 +122,7 @@ export default function App() {
         if(subscription) {
             subscription.remove();
             setSubscription(null);
+        }
             setAddress(null);
             setLocation(null);
             setTargetLat(null);
@@ -111,8 +130,8 @@ export default function App() {
             setLastDistance(null);
             setLatestLat(0);
             setLatestLon(0);
+            setScanRad(null);
             distanceMode.current = 0;
-        }
     };
 
     const setTarget = () => {
@@ -162,7 +181,7 @@ export default function App() {
 
     */
 
-    const calculateDistance = (lat1, lon1, lat2, lon2) => {
+    const calculateSelectedDistance = (lat1, lon1, lat2, lon2) => {
         let returnDistance;
 
         if(lastDistance !== null){
@@ -193,14 +212,204 @@ export default function App() {
         }
     }
 
+    const handleCustomCoords = () => {
+        // Require a valid scan radius
+        if (scanRad == "" || !Number.isFinite(Number(scanRad)) || Number(scanRad) <= 0) {
+            return;
+        }
+        let latitude;
+        let longitude;
+        // Both manual coordinates must be provided
+        if (customLat != "" || customLon != ""){
+            if(customLat == "" || customLon == ""){
+                return;
+            }
+            
+            latitude = Number(customLat);
+            longitude = Number(customLon);
+
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180){
+                return;
+            }
+        } else {
+            //Use GPS coordinates if no manual coordinates were entered
+            if (!location){
+                return;
+            }
+            latitude = location.coords.latitude;
+            longitude = location.coords.longitude;
+        }
+        Location.reverseGeocodeAsync({
+            latitude,
+            longitude
+        })
+        .then((addr) => {
+            if (addr.length > 0) {
+            const a = addr[0];
+            setAddress(`${a.city ?? ""}, ${a.region ?? ""}, ${a.country ?? ""}`);
+            } else {
+                setAddress("No address found for these coordinates");
+            }
+        })
+.catch((error) => {
+    console.error(error);
+    setAddress("Unable to retrieve address");
+});
+
+fetchData(language, longitude, latitude);
+    }
+
     return (
-        <View style = {styles.container}>
-            <View style = {styles.card, { position: 'abosolute', top: 20, left: 100}}>
+        <TouchableWithoutFeedback onPress={() => {
+            if(keyboardVisible) { 
+                Keyboard.dismiss();
+                handleCustomCoords();
+                }
+            }
+        }>
+        <View style = {[{backgroundColor: '#0069b4'}, {justifyContent: 'center'}, {flex: 1}]}>
+            {location && (
+                <Text style = {{textAlign: "center"}}>
+                    Lat: {location.coords.latitude}, Lon: {location.coords.longitude}
+                </Text>
+            )}
+            {address && <Text style = {{textAlign: 'center'}}>Location: {address}</Text>}
+            <View style = {[styles.card]}>
+            <TextInput
+                style={{ textAlign: "center"}}
+                value={scanRad}
+                onChangeText={setScanRad}
+                onFocus={() => {
+                    previousScanRad.current = scanRad
+                    setScanRad("")
+                }}
+                onBlur={() => {
+                    if(scanRad == ""){
+                        setScanRad(previousScanRad.current)
+                    }
+                }}
+                keyboardType="numeric"
+                placeholder="Enter radius"
+            />
+            <TextInput
+                value={customLat}
+                onChangeText={setCustomLat}
+                keyBoardType="numbers-and-punctuation"
+                placeholder="Enter latitude"
+                style={{textAlign: "center"}}
+            />
+
+            <TextInput
+                value={customLon}
+                onChangeText={setCustomLon}
+                keyBoardType="numbers-and-punctuation"
+                placeholder="Enter longitude"
+                style={{textAlign: "center"}}
+            />
+
+            </View> 
+                <Host
+                    matchContents={{vertical: true}}
+                >
+                    <Picker
+                        appearance="menu"
+                        enabled={true}
+                        selectedValue={language}
+                        onValueChange={setLanguage}
+                    >
+                        <Picker.Item label="English" value="name_en"/>  
+                        <Picker.Item label="Français" value="name_fr"/>
+                        <Picker.Item label="Español" value="name_es"/> 
+                        <Picker.Item label="Русский" value="name_ru"/> 
+                        <Picker.Item label="عربي" value="name_ar"/> 
+                        <Picker.Item label="中国人" value="name_zh"/> 
+                    </Picker>
+                </Host>
+                <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title="Track Location" onPress={getLocation} />
+            </View>
+
+            {errorMsg && <Text> {errorMsg}</Text>}
+            <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title = "Stop Tracking" color = "#eee" onPress={stopTracking}/>
+            </View>
+
+            {location && siteList.length >  0 && (
+            <View>
+            {siteList.length > 0 && (
+            <FlatList
+            data={siteList}
+            keyExtractor={(item) => item.id_no.toString()}
+                style={{ maxHeight: 200, width: "90%", alignSelf: "center" }}
+                renderItem={({ item }) => (
+            <TouchableOpacity
+                onPress={() => {setSite(item); setTarget}}
+                style={{
+                padding: 10,
+                borderBottomWidth: 1,
+                backgroundColor: site === item ? "#ccc" : "#fff",
+                alignItems: "center"
+                }}
+            >
+            <Text>{item[language]}</Text>
+            <Text>Cordinates: {item.coordinates.lat}, {item.coordinates.lon}</Text>
+            <Text>Total Distance: {haversineDistance(location.coords.latitude, location.coords.longitude, item.coordinates.lat, item.coordinates.lon)}</Text>
+            </TouchableOpacity>
+            )}
+            />
+                 )}
+            </View>
+            )}
+            <Text style = {{textAlign: "center"}}>
+                Current Scan Radius: {scanRad || "Not set"} Kilometers
+            </Text>
+            
+            
+        </View>
+     </TouchableWithoutFeedback>       
+    );
+}
+
+const styles = StyleSheet.create({
+    container: { //So this style sub-property dictates how content will be arranged in this conainter object.  We apply this to the <view> object(?)
+        flex: 1, //This property allows this container to take up the entire height of the screen
+        alignItems: 'center', //This aligns content on the x-axis
+        justifyContent: 'center', //This organizes objects in the y direction.
+        backgroundColor: '#0069b4'
+    },
+    title: {
+        fontWeight: 'bold',
+        fontSize: 18,
+    },
+    link: {
+        marginVertical: 15,
+        borderBottomWidth: 1
+    },
+    card: {
+        backgroundColor: '#0069b4',
+        padding: 20,
+        borderRadius: 25,
+        boxShadow: '4px 4px rgba(14, 69, 172, 0.51)',
+        alignItems: 'center'
+    },
+    img:{
+        marginVertical: 20,
+        width: 250,
+        height: 250
+    }
+})
+
+
+//Code cold storage:
+/*
+<View style = {styles.card, { position: 'abosolute', top: 20, left: 100}}>
             <Button title="Set to French" onPress={() => {setLanguage("name_fr"); fetchData("name_fr", location.coords.longitude, location.coords.latitude, 100)}}/>
             </View>
             <View style = {styles.card, { position: 'abosolute', top: 20, right: 100}}>
             <Button title="Set to English" onPress={() => {setLanguage("name_en"); fetchData("name_en", location.coords.longitude, location.coords.latitude, 100)}}/>
             </View>
+
+
             <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title="Get Location" onPress={getLocation} />
             </View>
@@ -246,6 +455,16 @@ export default function App() {
             </View>
 
             <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title="Fetch Data" onPress={() =>
+                {  
+                    if(location) {
+                        fetchData(language, location.coords.longitude, location.coords.latitude, scanRad)
+                    }
+                }
+            } />
+            </View>
+
+            <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title = "Get Coordinates" onPress= {setTarget}/>
             </View>
 
@@ -271,35 +490,26 @@ export default function App() {
                 </Text>
             )}
 
-        </View>
-    );
-}
+                useEffect(() => {
+        const fetchData = async () => {
+           let complete_URL = url_template
+                .replace("{language}", "name_en")
+                .replace("{longitude}", "2.3424")
+                .replace("{latitude}", "48.8318")
+                .replace("{distance}", "100");
+                console.log(complete_URL)
+            try {
+                const response = await fetch(complete_URL);
+                const data = await response.json();
+                setList(data.results);
 
-const styles = StyleSheet.create({
-    container: { //So this style sub-property dictates how content will be arranged in this conainter object.  We apply this to the <view> object(?)
-        flex: 1, //This property allows this container to take up the entire height of the screen
-        alignItems: 'center', //This aligns content on the x-axis
-        justifyContent: 'center', //This organizes objects in the y direction.
-        backgroundColor: '#0069b4'
-    },
-    title: {
-        fontWeight: 'bold',
-        fontSize: 18,
-    },
-    link: {
-        marginVertical: 15,
-        borderBottomWidth: 1
-    },
-    card: {
-        backgroundColor: '#0069b4',
-        padding: 20,
-        borderRadius: 25,
-        boxShadow: '4px 4px rgba(14, 69, 172, 0.51)',
-        alignItems: 'center'
-    },
-    img:{
-        marginVertical: 20,
-        width: 250,
-        height: 250
-    }
-})
+                setSite(data.results[0]);
+            } catch (error){
+                console.error(error);
+            }
+        };
+
+        fetchData();
+    }, []);
+
+*/
