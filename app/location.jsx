@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from "react";
 import { StyleSheet, Text, View, Button, FlatList, TouchableOpacity, TextInput, Keyboard, TouchableWithoutFeedback } from "react-native";
 import * as Location from "expo-location";
 import {Host, Picker} from "@expo/ui";
+import Slider from '@react-native-community/slider';
 
 export default function App() {
+    const [scanCenter, setScanCenter] = useState(null);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState(null);
     const [errorMsg, setErrorMsg] = useState(null);
@@ -16,12 +18,13 @@ export default function App() {
     const distanceMode = useRef(0);
     const [site, setSite] = useState(null);
     const [siteList, setList] = useState([]);
-    const [scanRad, setScanRad] = useState([]);
+    const [scanRad, setScanRad] = useState(0);
     const [keyboardVisible, setKeyboardVisible] = useState(false);
     const previousScanRad = useRef("");
     const hasFetchedLocation = useRef(false);
     const [customLat, setCustomLat] = useState("");
     const [customLon, setCustomLon] = useState("");
+    const [scanMode, setScanMode] = useState("Manual");
     
     const url_template = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select={language}%2Ccoordinates%2Ccategory%2cid_no&where=within_distance%28coordinates%2Cgeom%27POINT%28{longitude}+{latitude}%29%27%2C{distance}+km%29"
 
@@ -30,10 +33,8 @@ export default function App() {
     //var complete_URL = new String("https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory%2cid_no&limit=20&offset=0");
 
 
-
-
     const fetchData = async (lang, long, lat) => {
-        if (scanRad == "" || !Number.isFinite(Number(scanRad)) || Number(scanRad) <= 0) {
+        if (scanRad == "" || !Number.isFinite(scanRad) || scanRad <= 0) {
             return;
         }
            let complete_URL = url_template
@@ -54,8 +55,8 @@ export default function App() {
         };
 
     useEffect(() => {
-    if (location) {
-        fetchData(language, location.coords.longitude, location.coords.latitude, 100);
+    if (scanCenter) {
+        fetchData(language, scanCenter.longitude, scanCenter.latitude);
     }
     }   ,[language]);
 
@@ -78,6 +79,7 @@ export default function App() {
     const toRad = (value) => (value * Math.PI) / 180;
 
     const getLocation = async () => {
+        setScanMode("Tracking");
         hasFetchedLocation.current = false;
         // Request User's Permission
 
@@ -106,6 +108,8 @@ export default function App() {
                 await fetchData(language, newLocation.coords.longitude, newLocation.coords.latitude);
             }
             // Convert to human-readable address
+            setLatestLat(newLocation.coords.latitude);
+            setLatestLon(newLocation.coords.latitude);
             let addr = await Location.reverseGeocodeAsync(newLocation.coords);
             if (addr.length > 0) {
                 const a = addr[0];
@@ -124,22 +128,19 @@ export default function App() {
             setSubscription(null);
         }
             setAddress(null);
-            setLocation(null);
             setTargetLat(null);
             setTargetLon(null);
             setLastDistance(null);
             setLatestLat(0);
             setLatestLon(0);
-            setScanRad(null);
+            setCustomLat("");
+            setCustomLon("");
+            setList([])
             distanceMode.current = 0;
+            setScanCenter({latitude: "", longitude: ""})
     };
 
-    const setTarget = () => {
-    if (site && site.coordinates) {
-        setTargetLat(site.coordinates.lat); // latitude is 2nd element
-        setTargetLon(site.coordinates.lon); // longitude is 1st element
-    }
-};
+
 
     const haversineDistance = (lat1, lon1, lat2, lon2) => {
         let distance;
@@ -217,6 +218,13 @@ export default function App() {
         if (scanRad == "" || !Number.isFinite(Number(scanRad)) || Number(scanRad) <= 0) {
             return;
         }
+        if(customLat && customLon && scanMode != "Manual"){
+            setScanCenter({latitude: customLat, longitude: customLon})
+            setScanMode("Manual");
+        }
+        if(location && scanMode == "Tracking"){
+            fetchData(language, location.coords.longitude, location.coords.latitude);
+        }
         let latitude;
         let longitude;
         // Both manual coordinates must be provided
@@ -233,11 +241,13 @@ export default function App() {
             }
         } else {
             //Use GPS coordinates if no manual coordinates were entered
-            if (!location){
+            if (!scanCenter){
                 return;
             }
-            latitude = location.coords.latitude;
-            longitude = location.coords.longitude;
+            setScanMode("Manual");
+            stopTracking();
+            latitude = scanCenter.latitude;
+            longitude = scanCenter.longitude;
         }
         Location.reverseGeocodeAsync({
             latitude,
@@ -251,50 +261,45 @@ export default function App() {
                 setAddress("No address found for these coordinates");
             }
         })
-.catch((error) => {
-    console.error(error);
-    setAddress("Unable to retrieve address");
-});
-
-fetchData(language, longitude, latitude);
+        .catch((error) => {
+            console.error(error);
+            setAddress("Unable to retrieve address");
+        });
+        setScanCenter({latitude: Number(latitude), longitude: Number(longitude)});
+        setLatestLat(Number(latitude));
+        setLatestLon(Number(longitude));
+        fetchData(language, longitude, latitude);
     }
 
     return (
         <TouchableWithoutFeedback onPress={() => {
             if(keyboardVisible) { 
                 Keyboard.dismiss();
-                handleCustomCoords();
                 }
             }
         }>
         <View style = {[{backgroundColor: '#0069b4'}, {justifyContent: 'center'}, {flex: 1}]}>
-            {location && (
+            {scanCenter && (
                 <Text style = {{textAlign: "center"}}>
-                    Lat: {location.coords.latitude}, Lon: {location.coords.longitude}
+                    Lat: {latestLat}, Lon: {latestLon}
                 </Text>
             )}
             {address && <Text style = {{textAlign: 'center'}}>Location: {address}</Text>}
-            <View style = {[styles.card]}>
-            <TextInput
-                style={{ textAlign: "center"}}
+
+            <Text>Scan Radius: {scanRad} km</Text>
+            <Slider
+                minimumValue={1}
+                maximumValue={200}
+                step={1}
                 value={scanRad}
-                onChangeText={setScanRad}
-                onFocus={() => {
-                    previousScanRad.current = scanRad
-                    setScanRad("")
-                }}
-                onBlur={() => {
-                    if(scanRad == ""){
-                        setScanRad(previousScanRad.current)
-                    }
-                }}
-                keyboardType="numeric"
-                placeholder="Enter radius"
+                onValueChange={setScanRad}
             />
+            <View style = {[styles.card]}>
+
             <TextInput
                 value={customLat}
                 onChangeText={setCustomLat}
-                keyBoardType="numbers-and-punctuation"
+                keyboardType="numbers-and-punctuation"
                 placeholder="Enter latitude"
                 style={{textAlign: "center"}}
             />
@@ -302,7 +307,7 @@ fetchData(language, longitude, latitude);
             <TextInput
                 value={customLon}
                 onChangeText={setCustomLon}
-                keyBoardType="numbers-and-punctuation"
+                keyboardType="numbers-and-punctuation"
                 placeholder="Enter longitude"
                 style={{textAlign: "center"}}
             />
@@ -325,7 +330,12 @@ fetchData(language, longitude, latitude);
                         <Picker.Item label="中国人" value="name_zh"/> 
                     </Picker>
                 </Host>
-                <View style = {[styles.card, {marginVertical: 5}]}>
+
+            <View style = {[styles.card, {marginVertical: 5}]}>
+            <Button title="Scan Coordinates" color = "#eee" onPress={handleCustomCoords} />
+            </View>
+
+            <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title="Track Location" onPress={getLocation} />
             </View>
 
@@ -333,8 +343,9 @@ fetchData(language, longitude, latitude);
             <View style = {[styles.card, {marginVertical: 5}]}>
             <Button title = "Stop Tracking" color = "#eee" onPress={stopTracking}/>
             </View>
+            
 
-            {location && siteList.length >  0 && (
+            {siteList.length >  0 && (
             <View>
             {siteList.length > 0 && (
             <FlatList
@@ -343,7 +354,6 @@ fetchData(language, longitude, latitude);
                 style={{ maxHeight: 200, width: "90%", alignSelf: "center" }}
                 renderItem={({ item }) => (
             <TouchableOpacity
-                onPress={() => {setSite(item); setTarget}}
                 style={{
                 padding: 10,
                 borderBottomWidth: 1,
@@ -352,8 +362,17 @@ fetchData(language, longitude, latitude);
                 }}
             >
             <Text>{item[language]}</Text>
-            <Text>Cordinates: {item.coordinates.lat}, {item.coordinates.lon}</Text>
-            <Text>Total Distance: {haversineDistance(location.coords.latitude, location.coords.longitude, item.coordinates.lat, item.coordinates.lon)}</Text>
+            <Text>Coordinates: {item.coordinates.lat}, {item.coordinates.lon}</Text>
+            <Text>Total Distance: {haversineDistance(
+                scanMode == "Tracking"
+                    ? location.coords.latitude
+                    : scanCenter.latitude,
+                scanMode == "Tracking"
+                    ? location.coords.longitude
+                    : scanCenter.longitude,
+                    item.coordinates.lat, 
+                    item.coordinates.lon)}
+            </Text>
             </TouchableOpacity>
             )}
             />
