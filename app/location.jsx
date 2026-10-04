@@ -29,9 +29,14 @@ export default function App() {
     const url_template = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select={language}%2Ccoordinates%2Ccategory%2cid_no&where=within_distance%28coordinates%2Cgeom%27POINT%28{longitude}+{latitude}%29%27%2C{distance}+km%29"
 
     const [language, setLanguage] = useState("name_en");
-    var distance = 100
-    //var complete_URL = new String("https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select=name_en%2Ccoordinates%2Ccategory%2cid_no&limit=20&offset=0");
+    var distance = 100 //radius of the scan in kilometers.  Initialized at 100.
 
+
+/*
+fetchData: The Golden Child Function
+fetchData is one of the most important functions in the program, responsible for calling the UNESCO database and passing parameters along.
+lang = language, long = longitude, and lat = latitude.  The latitude and longitude are used as the center point of the circle formed by the scan radius.
+*/
 
     const fetchData = async (lang, long, lat) => {
         if (scanRad == "" || !Number.isFinite(scanRad) || scanRad <= 0) {
@@ -46,21 +51,20 @@ export default function App() {
             try {
                 const response = await fetch(complete_URL);
                 const data = await response.json();
-                setList(data.results);
+                setList(data.results); //calls the setList function with the results from the UNESCO API
 
-                //setSite(data.results[0]);
             } catch (error){
                 console.error(error);
             }
         };
 
-    useEffect(() => {
-    if (scanCenter) {
+    useEffect(() => { //Note to self, I need to figure out what useEffect does in relation to normal functions.
+    if (scanCenter) { 
         fetchData(language, scanCenter.longitude, scanCenter.latitude);
     }
     }   ,[language]);
 
-    useEffect(() => {
+    useEffect(() => { //Handles the appearance and disappearance of the keyboards used for inputs.
         const showListener = Keyboard.addListener("keyboardDidShow", () => {
             setKeyboardVisible(true);
         });
@@ -76,7 +80,7 @@ export default function App() {
     
     }, []);
 
-    const toRad = (value) => (value * Math.PI) / 180;
+    const toRad = (value) => (value * Math.PI) / 180; //Converts values to radians.  Used for calculating distance.
 
     const getLocation = async () => {
         setScanMode("Tracking");
@@ -92,6 +96,7 @@ export default function App() {
         // Start watching position
         const sub = await Location.watchPositionAsync(
         {
+            //Note to self: Update this so it checks every 10 seconds whether or not the user has moved x distance.  Right now this checks every 10 seconds or if the user moves x distance which can cause overload.
             accuracy: Location.Accuracy.High, 
             timeInterval: 1000, 
             distanceInterval: 5
@@ -102,15 +107,15 @@ export default function App() {
                 whether I update the variable or not so running an if(delta_coordinates) check would just be an additional calculation.
 
             */
-            setLocation(newLocation);
+            setLocation(newLocation);  //This sets the location value to the newly gathered location from the user's phone.
             if(!hasFetchedLocation.current) {
-                hasFetchedLocation.current = true;
+                hasFetchedLocation.current = true;  //hasFetchedLocation is set to false at the top of the function and this part checks to see if it's false.  If it is, we fetch data but if it's true, meaning that we already fetched data for this particular location, we don't bother re-querying
                 await fetchData(language, newLocation.coords.longitude, newLocation.coords.latitude);
             }
             // Convert to human-readable address
-            setLatestLat(newLocation.coords.latitude);
-            setLatestLon(newLocation.coords.latitude);
-            let addr = await Location.reverseGeocodeAsync(newLocation.coords);
+            setLatestLat(newLocation.coords.latitude);  //latestLat and latestLon hold the values for the coordinates of the most recently inputted location, whether that location is the user's personal location or a custom scan location.
+            setLatestLon(newLocation.coords.latitude);  
+            let addr = await Location.reverseGeocodeAsync(newLocation.coords);  //reverseGeocodeAsync takes a pair of coordinates and then works backwards to extrapolate an address.
             if (addr.length > 0) {
                 const a = addr[0];
                 setAddress(`${a.city}, ${a.region}, ${a.country}`);
@@ -128,15 +133,15 @@ export default function App() {
             setSubscription(null);
         }
             setAddress(null);
-            setTargetLat(null);
-            setTargetLon(null);
-            setLastDistance(null);
+            //setTargetLat(null);
+            //setTargetLon(null);
+            //setLastDistance(null);
             setLatestLat(0);
             setLatestLon(0);
             setCustomLat("");
             setCustomLon("");
             setList([])
-            distanceMode.current = 0;
+            //distanceMode.current = 0;
             setScanCenter({latitude: "", longitude: ""})
     };
 
@@ -166,7 +171,7 @@ export default function App() {
         This function takes advantage of the equirectangular approximation function to calculate distance.  It becomes
         unreliable over long distance but it is a bit more mathematically efficient than a haversine calculation.
     */
-    const shortRange = (lat1, lon1, lat2, lon2) => {
+    /*const shortRange = (lat1, lon1, lat2, lon2) => {
 
         const dLat = toRad(lat2 - lat1);
         const dLon = toRad(lon2 - lon1);
@@ -175,14 +180,14 @@ export default function App() {
 
         let distance = 6371 * Math.sqrt(Math.pow(dLon * Math.cos((radLat1 + radLat2)/2, 2)) + Math.pow(dLat, 2));
 
-        return distance;
+        return distance;*/
     }
 
     /*
 
     */
 
-    const calculateSelectedDistance = (lat1, lon1, lat2, lon2) => {
+    /*const calculateSelectedDistance = (lat1, lon1, lat2, lon2) => {
         let returnDistance;
 
         if(lastDistance !== null){
@@ -211,7 +216,7 @@ export default function App() {
             setLastDistance(returnDistance);
             return returnDistance;
         }
-    }
+    }*/
 
     const handleCustomCoords = () => {
         // Require a valid scan radius
