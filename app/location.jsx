@@ -1,12 +1,52 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, createContext, useContext } from "react";
 import { StyleSheet, Text, View, Button, FlatList, TouchableOpacity, TextInput, Keyboard, TouchableWithoutFeedback } from "react-native";
 import * as Location from "expo-location";
 import {Host, Picker} from "@expo/ui";
 import Slider from '@react-native-community/slider';
 
+
+    const ScanContext = createContext();
+
+    export function ScanProvider({ children }) {
+        const [scanCenter, setScanCenter] = useState(null);
+        const [location, setLocation] = useState(null);
+        const [siteList, setList] = useState([]);
+        const [scanRad, setScanRad] = useState(0);
+        const [scanMode, setScanMode] = useState("Manual");
+        const [language, setLanguage] = useState("name_en");
+
+
+        return (
+            <ScanContext.Provider value={{
+                scanCenter,
+                setScanCenter,
+
+                location,
+                setLocation,
+
+                siteList,
+                setList,
+
+                scanRad,
+                setScanRad,
+
+                scanMode,
+                setScanMode,
+
+                language,
+                setLanguage
+            }}>
+                {children}
+            </ScanContext.Provider>
+        );
+    }
+    
+    export function useScan() {
+        return useContext(ScanContext);
+    }
+
 export default function App() {
-    const [scanCenter, setScanCenter] = useState(null);
-    const [location, setLocation] = useState(null);
+    const { scanCenter, setScanCenter, location, setLocation, siteList, setList, scanRad, setScanRad, scanMode, setScanMode, language, setLanguage } = useScan();
     const [address, setAddress] = useState(null);
     const [errorMsg, setErrorMsg] = useState(null);
     const [subscription, setSubscription] = useState(null);
@@ -17,19 +57,18 @@ export default function App() {
     const [lastDistance, setLastDistance] = useState(null);
     const distanceMode = useRef(0);
     const [site, setSite] = useState(null);
-    const [siteList, setList] = useState([]);
-    const [scanRad, setScanRad] = useState(0);
     const [keyboardVisible, setKeyboardVisible] = useState(false);
     const previousScanRad = useRef("");
     const hasFetchedLocation = useRef(false);
     const [customLat, setCustomLat] = useState("");
     const [customLon, setCustomLon] = useState("");
-    const [scanMode, setScanMode] = useState("Manual");
     
     const url_template = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select={language}%2Ccoordinates%2Ccategory%2cid_no&where=within_distance%28coordinates%2Cgeom%27POINT%28{longitude}+{latitude}%29%27%2C{distance}+km%29"
 
-    const [language, setLanguage] = useState("name_en");
     var distance = 100 //radius of the scan in kilometers.  Initialized at 100.
+
+
+
 
 
 /*
@@ -181,7 +220,6 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
         let distance = 6371 * Math.sqrt(Math.pow(dLon * Math.cos((radLat1 + radLat2)/2, 2)) + Math.pow(dLat, 2));
 
         return distance;*/
-    }
 
     /*
 
