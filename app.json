@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.lhollander.UNESCO_Project",
+      "bundleIdentifier": "com.lhollander.UNESCOProject",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "This app needs your location to display your current position."
@@ -31,7 +31,13 @@
       "expo-image",
       "expo-splash-screen",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+      "react-native-maps",
+      {
+        "iosGoogleMapsApiKey": "AIzaSyBLVps-IPOrScAhd7vhs2LmkjAibjBUDhc"
+      }
+    ]
     ]
   }
 }
