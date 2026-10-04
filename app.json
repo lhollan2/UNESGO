@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.lhollander.UNESCOProject",
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "This app needs your location to display your current position."
+        "NSLocationWhenInUseUsageDescription": "This app needs your location to display your current position.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -33,11 +34,17 @@
       "expo-status-bar",
       "expo-web-browser",
       [
-      "react-native-maps",
-      {
-        "iosGoogleMapsApiKey": "AIzaSyBLVps-IPOrScAhd7vhs2LmkjAibjBUDhc"
+        "react-native-maps",
+        {
+          "iosGoogleMapsApiKey": "AIzaSyBLVps-IPOrScAhd7vhs2LmkjAibjBUDhc"
+        }
+      ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "06573b97-eb21-404a-bd4f-7da0f511763b"
       }
-    ]
-    ]
+    }
   }
 }
