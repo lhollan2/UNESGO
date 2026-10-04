@@ -3,32 +3,14 @@ import { Link } from 'expo-router'
 import Logo from '../assets/Diver.png'
 import React, { useState } from "react";
 import { Host, Picker } from "@expo/ui";
+import { ScanProvider, useScan } from './location';
+import MapView from 'react-native-maps';
 
-export default function PickerTest() {
-    const [language, setLanguage] = useState("name_en");
+export default function About() {
 
     return (
         <View style={{ flex: 1 }}>
-            <Host matchContents>
-                <Picker
-                    appearance="menu"
-                    selectedValue={language}
-                    onValueChange={setLanguage}
-                >
-                    <Picker.Item
-                        label="English"
-                        value="name_en"
-                    />
-                    <Picker.Item
-                        label="Français"
-                        value="name_fr"
-                    />
-                    <Picker.Item
-                        label="Español"
-                        value="name_es"
-                    />
-                </Picker>
-            </Host>
+            <MapView style={{ flex: 1 }} />
         </View>
     );
 }
