@@ -4,16 +4,51 @@ import Logo from '../assets/Diver.png'
 import React, { useState } from "react";
 import { Host, Picker } from "@expo/ui";
 import { ScanProvider, useScan } from './location';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, Circle } from 'react-native-maps';
+
+function calculateInitialRegion(scanCenter, scanRad) {
+    const latitudeRadians = scanCenter.latitude * Math.PI / 180;
+
+    const longitudeKmPerDegree = 111.32 * Math.cos(latitudeRadians);
+
+    const longitudeDelta = (2 * scanRad) / longitudeKmPerDegree;
+
+    const latitudeDelta = (2 * scanRad) / 111.32;
+
+    return {
+        latitude: scanCenter.latitude,
+        longitude: scanCenter.longitude,
+        latitudeDelta: latitudeDelta,
+        longitudeDelta: longitudeDelta,
+    };
+}
 
 
-export default function About() {
+export default function Map() {
 const {siteList} = useScan();
 const {language} = useScan();
+const {latestLat, latestLon} = useScan();
+const {location} = useScan(); 
+const {scanCenter} = useScan();
+const {scanRad} = useScan(); 
+const initialRegion = calculateInitialRegion(scanCenter, scanRad);
 
     return (
         <View style={{ flex: 1 }}>
-            <MapView style={{ flex: 1 }}>
+            <MapView style={{ flex: 1 }} initialRegion={initialRegion}>
+                {scanCenter && (
+                    <Circle
+                        center={{latitude: scanCenter.latitude, longitude: scanCenter.longitude}}
+                        radius={scanRad * 1000}
+                    />
+                )}
+                {scanCenter && (
+                    <Marker
+                        coordinate={{latitude: scanCenter.latitude, longitude: scanCenter.longitude }}
+                        title="Current Location"
+                        pinColor="blue"
+                    />
+                )}
                 {siteList.map((site, index) => (
                     <Marker
                         key={index}

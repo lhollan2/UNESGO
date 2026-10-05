@@ -14,6 +14,8 @@ import Slider from '@react-native-community/slider';
         const [scanRad, setScanRad] = useState(0);
         const [scanMode, setScanMode] = useState("Manual");
         const [language, setLanguage] = useState("name_en");
+        const [latestLat, setLatestLat] = useState(null);
+        const [latestLon, setLatestLon] = useState(null);
 
 
         return (
@@ -34,7 +36,13 @@ import Slider from '@react-native-community/slider';
                 setScanMode,
 
                 language,
-                setLanguage
+                setLanguage,
+
+                latestLat,
+                setLatestLat,
+
+                latestLon,
+                setLatestLon
             }}>
                 {children}
             </ScanContext.Provider>
@@ -46,14 +54,12 @@ import Slider from '@react-native-community/slider';
     }
 
 export default function App() {
-    const { scanCenter, setScanCenter, location, setLocation, siteList, setList, scanRad, setScanRad, scanMode, setScanMode, language, setLanguage } = useScan();
+    const { scanCenter, setScanCenter, location, setLocation, siteList, setList, scanRad, setScanRad, scanMode, setScanMode, language, setLanguage, latestLat, setLatestLat, latestLon, setLatestLon } = useScan();
     const [address, setAddress] = useState(null);
     const [errorMsg, setErrorMsg] = useState(null);
     const [subscription, setSubscription] = useState(null);
     const [targetLat, setTargetLat] = useState(null);
     const [targetLon, setTargetLon] = useState(null);
-    const [latestLat, setLatestLat] = useState(null);
-    const [latestLon, setLatestLon] = useState(null);
     const [lastDistance, setLastDistance] = useState(null);
     const distanceMode = useRef(0);
     const [site, setSite] = useState(null);
@@ -62,6 +68,7 @@ export default function App() {
     const hasFetchedLocation = useRef(false);
     const [customLat, setCustomLat] = useState("");
     const [customLon, setCustomLon] = useState("");
+    const scanRequestId = useRef(0);
     
     const url_template = "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records?select={language}%2Ccoordinates%2Ccategory%2cid_no&where=within_distance%28coordinates%2Cgeom%27POINT%28{longitude}+{latitude}%29%27%2C{distance}+km%29"
 
@@ -78,6 +85,7 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
 */
 
     const fetchData = async (lang, long, lat) => {
+        const requestId = scanRequestId.current;
         if (scanRad == "" || !Number.isFinite(scanRad) || scanRad <= 0) {
             return;
         }
@@ -86,10 +94,12 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
                 .replace("{longitude}", String(long))
                 .replace("{latitude}", String(lat))
                 .replace("{distance}", String(scanRad));
-                //console.log(complete_URL)
             try {
                 const response = await fetch(complete_URL);
                 const data = await response.json();
+                if (requestId !== scanRequestId.current){
+                    return; // If the request ID does not match the current scan request ID, exit early to avoid setting stale data.
+                }
                 setList(data.results); //calls the setList function with the results from the UNESCO API
 
             } catch (error){
@@ -149,11 +159,13 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
             setLocation(newLocation);  //This sets the location value to the newly gathered location from the user's phone.
             if(!hasFetchedLocation.current) {
                 hasFetchedLocation.current = true;  //hasFetchedLocation is set to false at the top of the function and this part checks to see if it's false.  If it is, we fetch data but if it's true, meaning that we already fetched data for this particular location, we don't bother re-querying
+                setScanCenter({latitude: newLocation.coords.latitude, longitude: newLocation.coords.longitude});
+                scanRequestId.current += 1; // Increment the scan request ID to indicate a new scan request is being made.
                 await fetchData(language, newLocation.coords.longitude, newLocation.coords.latitude);
             }
             // Convert to human-readable address
             setLatestLat(newLocation.coords.latitude);  //latestLat and latestLon hold the values for the coordinates of the most recently inputted location, whether that location is the user's personal location or a custom scan location.
-            setLatestLon(newLocation.coords.latitude);  
+            setLatestLon(newLocation.coords.longitude);  
             let addr = await Location.reverseGeocodeAsync(newLocation.coords);  //reverseGeocodeAsync takes a pair of coordinates and then works backwards to extrapolate an address.
             if (addr.length > 0) {
                 const a = addr[0];
@@ -181,7 +193,7 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
             setCustomLon("");
             setList([])
             //distanceMode.current = 0;
-            setScanCenter({latitude: "", longitude: ""})
+            setScanCenter(null);
     };
 
 
@@ -266,6 +278,7 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
             setScanMode("Manual");
         }
         if(location && scanMode == "Tracking"){
+            scanRequestId.current += 1; // Increment the scan request ID for this new fetch request
             fetchData(language, location.coords.longitude, location.coords.latitude);
         }
         let latitude;
@@ -311,6 +324,7 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
         setScanCenter({latitude: Number(latitude), longitude: Number(longitude)});
         setLatestLat(Number(latitude));
         setLatestLon(Number(longitude));
+        scanRequestId.current += 1; // Increment the scan request ID for this new fetch request
         fetchData(language, longitude, latitude);
     }
 
@@ -322,11 +336,11 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
             }
         }>
         <View style = {[{backgroundColor: '#0069b4'}, {justifyContent: 'center'}, {flex: 1}]}>
-            {scanCenter && (
+            
                 <Text style = {{textAlign: "center"}}>
                     Lat: {latestLat}, Lon: {latestLon}
                 </Text>
-            )}
+
             {address && <Text style = {{textAlign: 'center'}}>Location: {address}</Text>}
 
             <Text>Scan Radius: {scanRad} km</Text>
@@ -422,9 +436,6 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
                  )}
             </View>
             )}
-            <Text style = {{textAlign: "center"}}>
-                Current Scan Radius: {scanRad || "Not set"} Kilometers
-            </Text>
             
             
         </View>
