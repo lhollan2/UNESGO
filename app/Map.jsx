@@ -4,13 +4,26 @@ import Logo from '../assets/Diver.png'
 import React, { useState } from "react";
 import { Host, Picker } from "@expo/ui";
 import { ScanProvider, useScan } from './location';
-import MapView from 'react-native-maps';
+import MapView, { Marker } from 'react-native-maps';
+
 
 export default function About() {
+const {siteList} = useScan();
+const {language} = useScan();
 
     return (
         <View style={{ flex: 1 }}>
-            <MapView style={{ flex: 1 }} />
+            <MapView style={{ flex: 1 }}>
+                {siteList.map((site, index) => (
+                    <Marker
+                        key={index}
+                        coordinate={{ latitude: site.coordinates.lat, longitude: site.coordinates.lon }}
+                        title={site[language]}
+                    />
+                ))}
+
+            </MapView>
+            
         </View>
     );
 }
