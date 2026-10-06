@@ -1,8 +1,6 @@
-import { StyleSheet, Text, View, Image } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Link } from 'expo-router'
-import Logo from '../assets/Diver.png'
-import React, { useState } from "react";
-import { Host, Picker } from "@expo/ui";
+import React from "react";
 import { ScanProvider, useScan } from './location';
 import MapView, { Marker, Circle } from 'react-native-maps';
 
