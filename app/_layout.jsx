@@ -1,8 +1,8 @@
 import { StyleSheet, Text, useColorScheme, View } from 'react-native'
 import React from 'react'
-import { Slot, Stack } from 'expo-router'
+import { Slot, Stack, Tabss } from 'expo-router'
 import { Colors } from '../constants/colors'
-import { ScanProvider } from './location'
+import { ScanProvider } from './tabs/location'
 
 //The general purpose of this file is to create an overarching layout that will be applied to all
 //pages of the app.  If I replaced the <stack /> object with a standard view + text block

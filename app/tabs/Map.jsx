@@ -31,6 +31,13 @@ const {scanCenter} = useScan();
 const {scanRad} = useScan(); 
 const initialRegion = calculateInitialRegion(scanCenter, scanRad);
 
+
+/*
+    Note to self: The program crashes if I enter the map first because it's trying to calculate an initial region but scanCenter is null.  So I need to put some sort of check here and abort the calculation if scanCenter is null.
+*/
+
+
+
     return (
         <View style={{ flex: 1 }}>
             <MapView style={{ flex: 1 }} initialRegion={initialRegion}>
