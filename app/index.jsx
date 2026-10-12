@@ -23,11 +23,11 @@ const Home = () => {
       <Text style = {{marinTop: 10, marginBottom: 30}}>Press button below to begin </Text>
 
       <View style = {{alignItems: 'center'}}>
-        <Link href = "/Map" style = {styles.card}>Press to begin</Link>
+        <Link href = "/tabs/Map" style = {styles.card}>Press to begin</Link>
         <Text> </Text>
-        <Link href = "/contact" style = {styles.card}>To Contact, press here</Link>
+        <Link href = "/tabs/contact" style = {styles.card}>To Contact, press here</Link>
         <Text> </Text>
-        <Link href = "/location" style = {styles.card}>Location</Link>
+        <Link href = "/tabs/location" style = {styles.card}>Location</Link>
       </View>
     </View>
   )

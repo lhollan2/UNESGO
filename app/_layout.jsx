@@ -22,14 +22,15 @@ const RootLayout = () => {
 
   return (
     <ScanProvider>
-        <Stack screenOptions={{
-            headerStyle: { backgroundColor: theme.navBackground},
-            headerTintColor: theme.title,
-        }}>
-            <Stack.Screen name="index" options = {{ title: 'Home', headerShown: false}} />
-            <Stack.Screen name="Map" options = {{ title: 'Map'}} />
-            <Stack.Screen name="contact" options = {{ title: 'contact'}} />
-            <Stack.Screen name="location" options = {{ title: 'Location'}} />
+        <Stack screenOptions={{headerStyle: { backgroundColor: theme.navBackground },headerTintColor: theme.title,}}>
+            <Stack.Screen
+                name="index"
+                options={{ title: 'Home', headerShown: false }}
+            />
+            <Stack.Screen
+                name="tabs"
+                options={{ headerShown: false }}
+            />
         </Stack>
     </ScanProvider>
   )
