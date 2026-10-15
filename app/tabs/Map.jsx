@@ -1,10 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { Link } from 'expo-router'
-import React from "react";
+import { useFocusEffect } from 'expo-router'
+import { useRef, useCallback } from "react";
 import { ScanProvider, useScan } from './location';
 import MapView, { Marker, Circle } from 'react-native-maps';
 
 function calculateInitialRegion(scanCenter, scanRad) {
+    if (!scanCenter || !scanRad) {
+        return {
+            latitude: 0,
+            longitude: 0,
+            latitudeDelta: 0.1,
+            longitudeDelta: 0.1,
+        };
+    }
+
     const latitudeRadians = scanCenter.latitude * Math.PI / 180;
 
     const longitudeKmPerDegree = 111.32 * Math.cos(latitudeRadians);
@@ -30,17 +39,22 @@ const {location} = useScan();
 const {scanCenter} = useScan();
 const {scanRad} = useScan(); 
 const initialRegion = calculateInitialRegion(scanCenter, scanRad);
+const mapRef = useRef(null);
 
 
-/*
-    Note to self: The program crashes if I enter the map first because it's trying to calculate an initial region but scanCenter is null.  So I need to put some sort of check here and abort the calculation if scanCenter is null.
-*/
+useFocusEffect(
+    useCallback(() => {
+        if (!scanCenter || !mapRef.current) return;
+            const region = calculateInitialRegion(scanCenter, scanRad);
+            mapRef.current.animateToRegion(region, 500);
+    }, [scanCenter, scanRad])
+);
 
 
 
     return (
         <View style={{ flex: 1 }}>
-            <MapView style={{ flex: 1 }} initialRegion={initialRegion}>
+            <MapView style={{ flex: 1 }} initialRegion={initialRegion} ref={mapRef}>
                 {scanCenter && (
                     <Circle
                         center={{latitude: scanCenter.latitude, longitude: scanCenter.longitude}}

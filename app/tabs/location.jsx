@@ -14,8 +14,8 @@ import Slider from '@react-native-community/slider';
         const [scanRad, setScanRad] = useState(0);
         const [scanMode, setScanMode] = useState("Manual");
         const [language, setLanguage] = useState("name_en");
-        const [latestLat, setLatestLat] = useState(null);
-        const [latestLon, setLatestLon] = useState(null);
+        const [latestLat, setLatestLat] = useState(0);
+        const [latestLon, setLatestLon] = useState(0);
 
 
         return (
@@ -84,16 +84,16 @@ fetchData is one of the most important functions in the program, responsible for
 lang = language, long = longitude, and lat = latitude.  The latitude and longitude are used as the center point of the circle formed by the scan radius.
 */
 
-    const fetchData = async (lang, long, lat) => {
+    const fetchData = async (lang, long, lat, radius = scanRad) => {
         const requestId = scanRequestId.current;
-        if (scanRad == "" || !Number.isFinite(scanRad) || scanRad <= 0) {
+        if (radius == "" || !Number.isFinite(radius) || radius <= 0) {
             return;
         }
            let complete_URL = url_template
                 .replace("{language}", lang)
                 .replace("{longitude}", String(long))
                 .replace("{latitude}", String(lat))
-                .replace("{distance}", String(scanRad));
+                .replace("{distance}", String(radius));
             try {
                 const response = await fetch(complete_URL);
                 const data = await response.json();
@@ -164,12 +164,14 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
                 await fetchData(language, newLocation.coords.longitude, newLocation.coords.latitude);
             }
             // Convert to human-readable address
-            setLatestLat(newLocation.coords.latitude);  //latestLat and latestLon hold the values for the coordinates of the most recently inputted location, whether that location is the user's personal location or a custom scan location.
-            setLatestLon(newLocation.coords.longitude);  
-            let addr = await Location.reverseGeocodeAsync(newLocation.coords);  //reverseGeocodeAsync takes a pair of coordinates and then works backwards to extrapolate an address.
-            if (addr.length > 0) {
-                const a = addr[0];
-                setAddress(`${a.city}, ${a.region}, ${a.country}`);
+            if(scanMode === "Tracking") {
+                setLatestLat(newLocation.coords.latitude);  //latestLat and latestLon hold the values for the coordinates of the most recently inputted location, whether that location is the user's personal location or a custom scan location.
+                setLatestLon(newLocation.coords.longitude);  
+                let addr = await Location.reverseGeocodeAsync(newLocation.coords);  //reverseGeocodeAsync takes a pair of coordinates and then works backwards to extrapolate an address.
+                if (addr.length > 0) {
+                    const a = addr[0];
+                    setAddress(`${a.city}, ${a.region}, ${a.country}`);
+                }
             }
         }
     );
@@ -300,6 +302,8 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
             if (!scanCenter){
                 return;
             }
+            stopTracking();
+
             setScanMode("Manual");
             stopTracking();
             latitude = scanCenter.latitude;
@@ -350,6 +354,11 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
                 step={1}
                 value={scanRad}
                 onValueChange={setScanRad}
+                onSlidingComplete={(value) => {
+                    if (!scanCenter) return;
+                    scanRequestId.current += 1;
+                    fetchData(language, scanCenter.longitude, scanCenter.latitude, value);
+                }}
             />
             <View style = {[styles.card]}>
 

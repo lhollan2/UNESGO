@@ -1,24 +1,63 @@
-import { StyleSheet, Text, View, Image } from 'react-native'
-import React from 'react'
-import { Link } from 'expo-router'
-import Logo from '../../assets/hoknomkja8wa1.png'
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useState, useEffect } from 'react';
+import { ScanProvider, useScan } from './location';
 
-const Contact = () => {
-  return (
-    <View style = {styles.container}>
+const storageKey = 'savedSites';
 
-        <Text style = {[styles.title, { color: '#a2bedc' }]}>Created by Logan Hollander</Text>
-        <Text style = {{ color: '#a2bedc' }}>Email: lhollan2@unca.edu</Text>
-    </View>
-  )
+export default function Contact() {
+    const {siteList} = useScan();
+    const [savedSites, setSavedSites] = useState([]);
+    const [isLoaded, setIsLoaded] = useState(false);
+
+
+    useEffect(() => {
+        async function loadSavedSites() {
+            try{
+                const storedValue = await AsyncStorage.getItem(storageKey);
+                setSavedSites(storedValue ? JSON.parse(storedValue) :[]);
+            } catch (error) {
+                console.error('Error loading saved sites:', error);
+            } finally {
+                setIsLoaded(true);
+            }
+        }
+
+        loadSavedSites();
+    }, []);
+
+    async function toggleSite(siteId) {
+        const newSavedSites = savedSites.includes(siteId) ? savedSites.filter(id => id !== siteId) : [...savedSites, siteId];
+        setSavedSites(newSavedSites);
+        try {
+            await AsyncStorage.setItem(storageKey, JSON.stringify(newSavedSites));
+        } catch (error) {
+            console.error('Error saving sites:', error);
+        }
+    }
+
+    if (!isLoaded) {
+        return null;
+    }
+
+    return (
+        <View style={styles.container}>
+        {siteList?.map(site => {
+            const siteId = String(site.id_no);
+            const isChecked = savedSites.includes(siteId);
+            return (
+                <Pressable key = {site.id_no} onPress={() => toggleSite(String(site.id_no))}>
+                    <Text style={styles.siteText}>
+                        {isChecked ? '☑' : '☐'} {site.name_en}
+                    </Text>
+                </Pressable>
+            );
+        })}
+        </View>
+    );
 }
 
-//Code Cold Storage:
-//        <View>
-//            <Link href = "/" style = {styles.card}>Return Home</Link>
-//        </View>
 
-export default Contact
 
 const styles = StyleSheet.create({
     container: { //So this style sub-property dictates how content will be arranged in this conainter object.  We apply this to the <view> object(?)
@@ -46,5 +85,8 @@ const styles = StyleSheet.create({
         marginVertical: 20,
         width: 600,
         height: 600
+    },
+    siteText: {
+        fontSize: 16
     }
 })
