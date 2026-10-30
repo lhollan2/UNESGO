@@ -100,12 +100,28 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
                 if (requestId !== scanRequestId.current){
                     return; // If the request ID does not match the current scan request ID, exit early to avoid setting stale data.
                 }
-                setList(data.results); //calls the setList function with the results from the UNESCO API
+
+                // Convert the new UNESCO coordinate structure into our original format
+                const processedResults = data.results.map(site => {
+                    const point = site.coordinates?.geometry?.coordinates?.[0];
+
+                    return {
+                        ...site,
+                        coordinates: point
+                        ? {
+                            lat: point[1],
+                            lon: point[0]
+                        }
+                        : null
+                    };
+                });
+
+                setList(processedResults);
 
             } catch (error){
                 console.error(error);
             }
-        };
+    };
 
     useEffect(() => { //Note to self, I need to figure out what useEffect does in relation to normal functions.
     if (scanCenter) { 
@@ -219,56 +235,6 @@ lang = language, long = longitude, and lat = latitude.  The latitude and longitu
 
         return distance;
     }
-
-    /*
-        This function takes advantage of the equirectangular approximation function to calculate distance.  It becomes
-        unreliable over long distance but it is a bit more mathematically efficient than a haversine calculation.
-    */
-    /*const shortRange = (lat1, lon1, lat2, lon2) => {
-
-        const dLat = toRad(lat2 - lat1);
-        const dLon = toRad(lon2 - lon1);
-        const radLat1 = toRad(lat1);
-        const radLat2 = toRad(lat2);
-
-        let distance = 6371 * Math.sqrt(Math.pow(dLon * Math.cos((radLat1 + radLat2)/2, 2)) + Math.pow(dLat, 2));
-
-        return distance;*/
-
-    /*
-
-    */
-
-    /*const calculateSelectedDistance = (lat1, lon1, lat2, lon2) => {
-        let returnDistance;
-
-        if(lastDistance !== null){
-            if(Math.abs(latestLat - lat1) < 0.000001 && Math.abs(latestLon - lon1) < 0.000001) {
-                return lastDistance;
-            }
-            else {
-                if(lastDistance >= 50) distanceMode.current = 0; else distanceMode.current = 1;
-
-                if(distanceMode.current === 1){
-                     returnDistance = shortRange(lat1, lon1, lat2, lon2);
-                }
-                else if(distanceMode.current === 0){
-                    returnDistance = haversineDistance(lat1, lon1, lat2, lon2);
-                }
-                setLatestLat(lat1);
-                setLatestLon(lon1);
-                setLastDistance(returnDistance);
-                return returnDistance;
-            }
-        }
-        else{
-            returnDistance = haversineDistance(lat1, lon1, lat2, lon2);
-            setLatestLat(lat1);
-            setLatestLon(lon1);
-            setLastDistance(returnDistance);
-            return returnDistance;
-        }
-    }*/
 
     const handleCustomCoords = () => {
         // Require a valid scan radius
